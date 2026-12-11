@@ -10,8 +10,9 @@ locals {
   credentials_path = pathexpand("~/.aws/credentials")
   credentials_raw  = fileexists(local.credentials_path) ? file(local.credentials_path) : ""
 
+  # Matches lines after [profile] until a line starting with '[' or end of file
   profile_matches = regexall(
-    "(?ms)^\\[${var.aws_profile}\\][ \\t]*\\r?\\n(.*?)(?=^\\[|\\z)",
+    "(?m)^\\[${var.aws_profile}\\][ \\t]*\\r?\\n((?:[ \\t]*[^\\[\\r\\n].*\\r?\\n|[ \\t]*\\r?\\n)*)",
     local.credentials_raw
   )
 
@@ -22,8 +23,6 @@ locals {
 
   aws_access_key = sensitive(length(local.access_key_matches) > 0 ? local.access_key_matches[0][0] : null)
   aws_secret_key = sensitive(length(local.secret_key_matches) > 0 ? local.secret_key_matches[0][0] : null)
-
-
 
   common_tags = {
     Project     = var.project
