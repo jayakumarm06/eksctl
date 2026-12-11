@@ -1,5 +1,5 @@
 locals {
-  ami_id   = data.aws_ami.joindevops.id
+  ami_id   = data.aws_ami.main.id
   my_ip    = "${chomp(data.http.my_ipv4.response_body)}/32"
   eks_yaml = "/home/ec2-user/eks.yaml"
 
