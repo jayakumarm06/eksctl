@@ -208,7 +208,8 @@ resource "terraform_data" "cluster_create" {
   provisioner "remote-exec" {
     inline = [
       "set -e",
-      "timeout 600 bash -c 'until [ -f /var/lib/workstation-ready ]; do sleep 5; done'",
+      "sudo cloud-init status --wait > /dev/null || true",
+      "command -v eksctl && command -v kubectl && command -v aws",
       "aws sts get-caller-identity",
       "eksctl version && kubectl version --client",
       "eksctl get cluster -f ${local.eks_yaml} >/dev/null 2>&1 || eksctl create cluster -f ${local.eks_yaml}",
