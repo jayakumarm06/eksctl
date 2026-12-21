@@ -30,5 +30,3 @@ ln -sf /usr/local/bin/kubectl /usr/bin/kubectl
 ln -sf /usr/local/bin/eksctl /usr/bin/eksctl
 [ -x /usr/local/bin/aws ] && ln -sf /usr/local/bin/aws /usr/bin/aws || true
 
-# MUST be last: Terraform waits for this file
-touch /var/lib/workstation-ready
