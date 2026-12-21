@@ -181,7 +181,7 @@ resource "terraform_data" "cluster_delete" {
       type     = "ssh"
       user     = self.input.user
       password = self.input.password
-      host     = aws_instance.workstation.public_ip
+      host     = self.input.host
       timeout  = "10m"
     }
   }

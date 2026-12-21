@@ -28,13 +28,6 @@ variable "aws_region" {
   default     = "us-east-1"
   description = "AWS region for the workstation and EKS cluster."
 }
-
-variable "aws_profile" {
-  type        = string
-  default     = "default"
-  description = "Local ~/.aws/credentials profile read by locals.tf."
-}
-
 variable "cluster_name" {
   type        = string
   default     = "roboshop-dev"
