@@ -223,7 +223,7 @@ resource "terraform_data" "cluster_create" {
       local.aws_session_token != null ? "aws configure set aws_session_token ${local.aws_session_token}" : "",
       "aws configure set region ${local.cluster_region}",
       "aws sts get-caller-identity",
-      "eksctl version && kubectl version --client && docker --version",
+      "(eksctl version; kubectl version --client; docker --version) || true", # info only, does not stop the run
       # idempotent: skip if it exists; otherwise clear half-created stacks from a failed run, then create
       "if eksctl get cluster --name ${local.cluster_name} --region ${local.cluster_region} >/dev/null 2>&1; then echo 'cluster already exists, skipping create'; else eksctl delete cluster --name ${local.cluster_name} --region ${local.cluster_region} --wait >/dev/null 2>&1 || true; eksctl create cluster -f ${local.eks_yaml}; fi",
       "aws eks update-kubeconfig --name ${local.cluster_name} --region ${local.cluster_region}",

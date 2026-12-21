@@ -6,7 +6,6 @@
 #   value = "ssh ec2-user@${aws_instance.workstation.public_ip}"
 # }
 ##############################################################
-
 output "workstation_public_ip" {
   value = aws_instance.workstation.public_ip
 }
@@ -22,3 +21,4 @@ output "cluster_name" {
 output "ssh_allowed_from" {
   value = local.my_ip
 }
+

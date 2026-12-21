@@ -22,7 +22,6 @@ variable "ssh_password" {
 
 ###############################################################
 
-
 # leave null = auto-detect your current public IP. Set e.g. "1.2.3.4/32" to fix it.
 variable "ssh_cidr" {
   type    = string
@@ -34,6 +33,7 @@ variable "instance_type" {
   type    = string
   default = "t3.micro"
 }
+
 
 # "latest" or a pinned version without "v", e.g. "0.210.0" (run `eksctl version` on the workstation, then pin it)
 variable "eksctl_version" {

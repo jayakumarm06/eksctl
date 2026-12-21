@@ -43,6 +43,14 @@ retry() { for i in 1 2 3 4 5; do "$@" && return 0; echo "retry $i: $*"; sleep 10
 . /etc/os-release
 
 # ---------- base tools + docker ----------
+
+# # grow disk so /home and /var have space
+growpart /dev/nvme0n1 4 || true
+lvextend -r -L +20G /dev/mapper/RootVG-homeVol || true
+lvextend -r -L +10G /dev/mapper/RootVG-varVol || true
+
+
+
 retry dnf install -y unzip tar git
 if [ "$ID" = "amzn" ]; then
   retry dnf install -y docker
