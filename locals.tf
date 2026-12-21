@@ -22,7 +22,7 @@
 locals {
   ami_id   = data.aws_ami.main.id
   my_ip    = var.ssh_cidr != null ? var.ssh_cidr : "${chomp(data.http.my_ipv4.response_body)}/32"
-  eks_yaml = "/home/${var.ssh_user}/eks.yaml"
+  eks_yaml = "/home/ec2-user/eks.yaml"
 
   # Reads the requested profile section from ~/.aws/credentials.
   # Note: only works for static access/secret keys (not SSO, assume_role, or session tokens).
