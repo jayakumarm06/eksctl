@@ -19,5 +19,3 @@ variable "ssh_password" {
 
 
 }
-
-
