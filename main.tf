@@ -80,6 +80,7 @@ resource "terraform_data" "cluster_create" {
     user     = "ec2-user"
     password = var.ssh_password
     host     = aws_instance.workstation.public_ip
+    timeout  = "5m"
   }
 
   provisioner "file" {
