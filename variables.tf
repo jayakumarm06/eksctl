@@ -21,3 +21,37 @@ variable "ssh_password" {
 }
 
 
+##############################################
+
+variable "aws_region" {
+  type        = string
+  default     = "us-east-1"
+  description = "AWS region for the workstation and EKS cluster."
+}
+
+variable "aws_profile" {
+  type        = string
+  default     = "default"
+  description = "Local ~/.aws/credentials profile read by locals.tf."
+}
+
+variable "cluster_name" {
+  type        = string
+  default     = "roboshop-dev"
+  description = "EKS cluster name passed to eksctl."
+}
+
+variable "instance_type" {
+  type        = string
+  default     = "t3.micro"
+  description = "EC2 instance type for the workstation."
+}
+
+
+
+variable "ssh_cidr" {
+  type        = string
+  default     = null
+  description = "Optional CIDR override for port 22 (e.g., 203.0.113.10/32). Uses checkip.amazonaws.com when null."
+}
+
