@@ -32,7 +32,7 @@
 
 ######################################################
 #!/bin/bash
-# user_data (runs as root). Rendered by templatefile(): only the two ${...} below are Terraform variables.
+# user_data (runs as root). Rendered by templatefile(); only eksctl_version and kubectl_minor are Terraform variables.
 set -euo pipefail
 
 EKSCTL_VERSION="${eksctl_version}"
