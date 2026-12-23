@@ -146,27 +146,35 @@ resource "aws_instance" "workstation" {
 }
 
 # Deletes the EKS cluster BEFORE the workstation is terminated.
-# Does NOT touch ~/.aws or workstation files; if this fails, destroy stops
-# and the workstation (with aws configure) is preserved.
+# Does NOT touch ~/.aws or workstation files.
+# Uses idempotent checks so missing eks.yaml or already-deleted clusters exit 0.
 resource "terraform_data" "cluster_delete" {
+  depends_on = [aws_instance.workstation]
+
   input = {
-    host     = aws_instance.workstation.public_ip
-    password = var.ssh_password
-    eks_yaml = local.eks_yaml
-    region   = "us-east-1"
+    host         = aws_instance.workstation.public_ip
+    password     = var.ssh_password
+    eks_yaml     = local.eks_yaml
+    cluster_name = local.cluster_name
+    region       = "us-east-1"
   }
 
   provisioner "remote-exec" {
     when       = destroy
-    on_failure = fail
+    on_failure = continue
 
     inline = [
-      "set -euo pipefail",
+      "set -u",
       "export PATH=$PATH:/usr/local/bin:/usr/bin:/bin",
-      "export AWS_DEFAULT_REGION=${self.input.region}",
-      "test -f \"${self.input.eks_yaml}\"",
-      "aws sts get-caller-identity >/dev/null",
-      "eksctl delete cluster -f \"${self.input.eks_yaml}\" --disable-nodegroup-eviction --wait",
+      "export AWS_DEFAULT_REGION=\"${self.input.region}\"",
+      "aws sts get-caller-identity >/dev/null 2>&1 || exit 0",
+      "if aws eks describe-cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" >/dev/null 2>&1; then",
+      "  if [ -f \"${self.input.eks_yaml}\" ]; then",
+      "    eksctl delete cluster -f \"${self.input.eks_yaml}\" --disable-nodegroup-eviction --wait || eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
+      "  else",
+      "    eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
+      "  fi",
+      "fi",
     ]
 
     connection {
@@ -217,6 +225,3 @@ resource "terraform_data" "cluster_create" {
     ]
   }
 }
-
-
-
