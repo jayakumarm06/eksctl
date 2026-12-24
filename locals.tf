@@ -6,8 +6,8 @@ locals {
   # Reads `metadata.name` from eks.yaml if it is standard YAML/JSON.
   # If eks.yaml uses a different structure or template syntax, replace this
   # with a hardcoded string matching `metadata.name` inside eks.yaml.
-  # eks_config   = yamldecode(file("${path.module}/eks.yaml"))
-  # cluster_name = try(local.eks_config.metadata.name, "roboshop-dev")
+  eks_config   = yamldecode(file("${path.module}/eks.yaml"))
+  cluster_name = try(local.eks_config.metadata.name, "roboshop-dev")
 
 
   # read keys of var.aws_profile from your local ~/.aws/credentials (what "aws configure" wrote)
