@@ -114,7 +114,7 @@ resource "aws_security_group" "workstation" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = [local.my_ip]
+    cidr_blocks = [local.my_ip] # Must be CIDR, e.g. "x.x.x.x/32"
   }
 
   egress {
@@ -132,7 +132,9 @@ resource "aws_instance" "workstation" {
   instance_type          = "t3.micro"
   vpc_security_group_ids = [aws_security_group.workstation.id]
 
-  # Installs aws cli, kubectl, eksctl (and keep ~/.aws intact during cluster delete)
+  # Optional but recommended instead of static AWS keys in Terraform:
+  # iam_instance_profile = aws_iam_instance_profile.workstation.name
+
   user_data                   = file("${path.module}/workstation.sh")
   user_data_replace_on_change = true
 
@@ -146,15 +148,11 @@ resource "aws_instance" "workstation" {
 }
 
 # Deletes the EKS cluster BEFORE the workstation is terminated.
-# Does NOT touch ~/.aws or workstation files.
-# Uses idempotent checks so missing eks.yaml or already-deleted clusters exit 0.
 resource "terraform_data" "cluster_delete" {
-  depends_on = [aws_instance.workstation]
-
   input = {
     host         = aws_instance.workstation.public_ip
     password     = var.ssh_password
-    eks_yaml     = local.eks_yaml
+    eks_yaml     = "/home/ec2-user/eks.yaml"
     cluster_name = local.cluster_name
     region       = "us-east-1"
   }
@@ -167,12 +165,15 @@ resource "terraform_data" "cluster_delete" {
       "set -u",
       "export PATH=$PATH:/usr/local/bin:/usr/bin:/bin",
       "export AWS_DEFAULT_REGION=\"${self.input.region}\"",
+      "command -v aws >/dev/null 2>&1 || exit 0",
       "aws sts get-caller-identity >/dev/null 2>&1 || exit 0",
       "if aws eks describe-cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" >/dev/null 2>&1; then",
-      "  if [ -f \"${self.input.eks_yaml}\" ]; then",
-      "    eksctl delete cluster -f \"${self.input.eks_yaml}\" --disable-nodegroup-eviction --wait || eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
-      "  else",
-      "    eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
+      "  if command -v eksctl >/dev/null 2>&1; then",
+      "    if [ -f \"${self.input.eks_yaml}\" ]; then",
+      "      eksctl delete cluster -f \"${self.input.eks_yaml}\" --disable-nodegroup-eviction --wait || eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
+      "    else",
+      "      eksctl delete cluster --name \"${self.input.cluster_name}\" --region \"${self.input.region}\" --disable-nodegroup-eviction --wait || true",
+      "    fi",
       "  fi",
       "fi",
     ]
@@ -182,15 +183,13 @@ resource "terraform_data" "cluster_delete" {
       user     = "ec2-user"
       password = self.input.password
       host     = self.input.host
-      timeout  = "5m"
+      timeout  = "15m"
     }
   }
 }
 
-# Configures AWS credentials (preserved during cluster_delete) and creates the EKS cluster
+# Uploads eks.yaml, configures AWS credentials, and creates the EKS cluster.
 resource "terraform_data" "cluster_create" {
-  depends_on = [terraform_data.cluster_delete]
-
   triggers_replace = [
     aws_instance.workstation.id,
     filemd5("${path.module}/eks.yaml"),
@@ -201,26 +200,37 @@ resource "terraform_data" "cluster_create" {
     user     = "ec2-user"
     password = var.ssh_password
     host     = aws_instance.workstation.public_ip
-    timeout  = "5m"
-  }
-
-  provisioner "file" {
-    source      = "${path.module}/eks.yaml"
-    destination = local.eks_yaml
+    timeout  = "15m"
   }
 
   provisioner "remote-exec" {
     inline = [
       "set -euo pipefail",
       "export PATH=$PATH:/usr/local/bin:/usr/bin:/bin",
-      "echo 'waiting for user_data (tool installation) to finish...'",
-      "sudo cloud-init status --wait >/dev/null",
-      "aws configure set aws_access_key_id \"${local.aws_access_key}\"",
-      "aws configure set aws_secret_access_key \"${local.aws_secret_key}\"",
-      "aws configure set region us-east-1",
+      "exec > >(tee -a /var/log/tf-cluster-create.log) 2>&1",
+      "set -x",
+      "mkdir -p /home/ec2-user ~/.aws",
+      "cloud-init status --wait --long || true",
+      "command -v aws eksctl kubectl",
+    ]
+  }
+
+  provisioner "file" {
+    source      = "${path.module}/eks.yaml"
+    destination = "/home/ec2-user/eks.yaml"
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "set -euo pipefail",
+      "export PATH=$PATH:/usr/local/bin:/usr/bin:/bin",
+      "exec > >(tee -a /var/log/tf-cluster-create.log) 2>&1",
+      "set -x",
+      "printf '[default]\\naws_access_key_id = %s\\naws_secret_access_key = %s\\nregion = us-east-1\\n' '${local.aws_access_key}' '${local.aws_secret_key}' > ~/.aws/credentials",
+      "chmod 600 ~/.aws/credentials",
       "aws sts get-caller-identity",
       "eksctl version && kubectl version --client",
-      "eksctl create cluster -f \"${local.eks_yaml}\"",
+      "eksctl create cluster -f /home/ec2-user/eks.yaml",
       "kubectl get nodes",
     ]
   }
