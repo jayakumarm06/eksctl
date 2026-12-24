@@ -129,6 +129,28 @@ resource "aws_iam_instance_profile" "workstation" {
   role = aws_iam_role.workstation.name
 }
 
+resource "aws_security_group" "workstation" {
+  name        = local.common_tags.Name
+  description = "eksctl workstation"
+
+  ingress {
+    description = "SSH from my IP"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [local.my_ip]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = local.common_tags
+}
+
 resource "aws_instance" "workstation" {
   ami                         = local.ami_id
   instance_type               = "t3.micro"
