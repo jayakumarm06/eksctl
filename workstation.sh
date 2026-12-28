@@ -15,6 +15,17 @@ if ! command -v aws >/dev/null 2>&1; then
   /tmp/aws/install
 fi
 
+#docker
+dnf -y install dnf-plugins-core
+dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
+dnf install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin -y
+
+systemctl start docker
+systemctl enable docker
+usermod -aG docker ec2-user
+
+
+
 # kubectl (latest stable)
 KUBECTL_VERSION=$(curl -sSL https://dl.k8s.io/release/stable.txt)
 curl -sSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
@@ -24,6 +35,14 @@ chmod +x /usr/local/bin/kubectl
 curl -sSL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar -xz -C /tmp
 mv /tmp/eksctl /usr/local/bin/eksctl
 chmod +x /usr/local/bin/eksctl
+
+#helm
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3
+chmod 700 get_helm.sh
+./get_helm.sh
+
+#k9s
+curl -sS https://webinstall.dev/k9s | bash
 
 # make /usr/local/bin available for non-interactive SSH sessions too
 ln -sf /usr/local/bin/kubectl /usr/bin/kubectl
