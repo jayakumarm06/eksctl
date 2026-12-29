@@ -122,8 +122,9 @@ echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
 install -m 0755 kubectl /usr/local/bin/kubectl
 
 # ---------- eksctl (latest) ----------
-curl -fsSL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" | tar -xz -C "$TMP_DIR"
-install -m 0755 eksctl /usr/local/bin/eksctl
+curl -fsSLO https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz
+tar -xzf eksctl_Linux_amd64.tar.gz -C /tmp
+install -m 0755 /tmp/eksctl /usr/local/bin/eksctl
 
 # ---------- Helm 4 ----------
 curl -fsSLo get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
